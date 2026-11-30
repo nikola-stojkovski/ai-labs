@@ -1,0 +1,458 @@
+[
+  {
+    "id": "q01",
+    "question": "What percentage of gross salary goes to pension and disability insurance?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-social-contributions.md",
+      "section": "Contribution rates"
+    },
+    "answer": "18.8 percent",
+    "tags": [
+      "table",
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q02",
+    "question": "What is the minimum hourly wage in 2026?",
+    "context": {
+      "country": "RS",
+      "asOf": "2026-06-01"
+    },
+    "expected": {
+      "file": "law/rs/rs-minimum-wage-2026.md",
+      "section": "Amount"
+    },
+    "answer": "308 RSD net per working hour",
+    "tags": [
+      "near-duplicate"
+    ]
+  },
+  {
+    "id": "q03",
+    "question": "What is the minimum monthly gross wage from March 2026?",
+    "context": {
+      "country": "MK",
+      "asOf": "2026-06-01"
+    },
+    "expected": {
+      "file": "law/mk/mk-minimum-wage-2026.md",
+      "section": "Amount"
+    },
+    "answer": "36,200 MKD",
+    "tags": [
+      "near-duplicate"
+    ]
+  },
+  {
+    "id": "q04",
+    "question": "How much extra is paid for an hour of overtime?",
+    "context": {
+      "country": "RS",
+      "asOf": "2026-06-01"
+    },
+    "expected": {
+      "file": "law/rs/rs-working-time-2026.md",
+      "section": "Overtime"
+    },
+    "answer": "30 percent of the base salary",
+    "tags": [
+      "near-duplicate",
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q05",
+    "question": "What supplement do I get for hours worked between 22:00 and 06:00?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-working-time-and-overtime.md",
+      "section": "Night work"
+    },
+    "answer": "35 percent of the hourly base salary",
+    "tags": [
+      "split-heading",
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q06",
+    "question": "Until when can I use annual leave days carried over from last year?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-annual-leave.md",
+      "section": "Unused leave and carry-over"
+    },
+    "answer": "By 30 June of the next year",
+    "tags": [
+      "long-section",
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q07",
+    "question": "How many unused leave days can I carry into next year, and until when do I have to use them?",
+    "context": {
+      "tenant": "acme"
+    },
+    "expected": {
+      "file": "policies/acme/acme-leave-policy.md",
+      "section": "Carrying over unused days"
+    },
+    "answer": "At most 5 days, to be used by 31 March",
+    "tags": [
+      "long-section",
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q08",
+    "question": "Who pays my sick pay for the first month of illness, and how much is it?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-sick-leave.md",
+      "section": "Who pays and how much"
+    },
+    "answer": "The employer, 70 percent of the average salary",
+    "tags": [
+      "table",
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q09",
+    "question": "Do I get my full salary when I'm on sick leave?",
+    "context": {
+      "tenant": "globex"
+    },
+    "expected": {
+      "file": "policies/globex/globex-sick-pay-top-up.md",
+      "section": "Top-up to full pay"
+    },
+    "answer": "Yes, 100 percent of net salary for the first 30 days of sick leave in a year",
+    "tags": [
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q10",
+    "question": "How many days of paid leave does a father get when his child is born?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-parental-leave.md",
+      "section": "Paternity leave"
+    },
+    "answer": "5 working days",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q11",
+    "question": "How much severance do I get after 12 years with the same employer if my job is cut?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-termination-and-severance.md",
+      "section": "Severance for business reasons"
+    },
+    "answer": "3 monthly net salaries",
+    "tags": [
+      "table"
+    ]
+  },
+  {
+    "id": "q12",
+    "question": "How is severance calculated when an employee becomes redundant?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-termination-and-severance.md",
+      "section": "Severance for redundancy"
+    },
+    "answer": "At least one third of the salary for each full year of service",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q13",
+    "question": "By what date must last month's salary be paid?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-salary-payment-and-payslips.md",
+      "section": "Payment deadline"
+    },
+    "answer": "No later than the 15th of the following month",
+    "tags": [
+      "cross-country",
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q14",
+    "question": "What is the latest date an employer can pay the salary for a month?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-salary-payment-and-payslips.md",
+      "section": "Payment deadline"
+    },
+    "answer": "The 20th of the following month",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q15",
+    "question": "How much meal allowance can be paid without tax?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-allowances.md",
+      "section": "Meal allowance"
+    },
+    "answer": "Up to 4,000 MKD per month",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q16",
+    "question": "What is the daily allowance for a business trip to Germany?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-allowances.md",
+      "section": "Per diem for business travel"
+    },
+    "answer": "50 EUR per day",
+    "tags": [
+      "table",
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q17",
+    "question": "Is 8 September a day off?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-public-holidays.md",
+      "section": "Holidays for all citizens"
+    },
+    "answer": "Yes, Independence Day",
+    "tags": [
+      "table"
+    ]
+  },
+  {
+    "id": "q18",
+    "question": "How many days a week can I work from home?",
+    "context": {
+      "tenant": "initech"
+    },
+    "expected": {
+      "file": "policies/initech/initech-remote-work-policy.md",
+      "section": "How many days"
+    },
+    "answer": "Up to three days a week",
+    "tags": [
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q19",
+    "question": "When is the annual bonus paid out?",
+    "context": {
+      "tenant": "acme"
+    },
+    "expected": {
+      "file": "policies/acme/acme-bonus-policy.md",
+      "section": "When it is paid"
+    },
+    "answer": "With the March salary of the following year",
+    "tags": []
+  },
+  {
+    "id": "q20",
+    "question": "What is the last day to enter changes for this month's salary?",
+    "context": {
+      "tenant": "globex"
+    },
+    "expected": {
+      "file": "policies/globex/globex-payroll-calendar.md",
+      "section": "Cut-off date"
+    },
+    "answer": "The 18th of the month",
+    "tags": [
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q21",
+    "question": "What information must be on a payslip?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-salary-payment-and-payslips.md",
+      "section": "Payslip contents"
+    },
+    "answer": "Period and payment date, base salary and supplements with hours, contributions and tax separately, employer and employee identifiers, net amount and deductions",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q22",
+    "question": "How long does the employer have to keep copies of payslips?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-record-retention.md",
+      "section": "Retention periods"
+    },
+    "answer": "5 years",
+    "tags": [
+      "table",
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q23",
+    "question": "How long do I have to submit a receipt for a business expense?",
+    "context": {
+      "tenant": "acme"
+    },
+    "expected": {
+      "file": "policies/acme/acme-expense-policy.md",
+      "section": "Receipts and deadline"
+    },
+    "answer": "30 days",
+    "tags": [
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q24",
+    "question": "If I take time off instead of being paid for overtime, how much time off do I get per hour?",
+    "context": {
+      "tenant": "initech"
+    },
+    "expected": {
+      "file": "policies/initech/initech-overtime-policy.md",
+      "section": "Time off in lieu or payment"
+    },
+    "answer": "One and a half hours per overtime hour",
+    "tags": []
+  },
+  {
+    "id": "q25",
+    "question": "How long do maternity and childcare leave last together for a first child?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-parental-leave.md",
+      "section": "Childcare leave"
+    },
+    "answer": "365 days from the start of maternity leave",
+    "tags": []
+  },
+  {
+    "id": "q26",
+    "question": "What is the maximum number of overtime hours an employee can work in a year?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-working-time-and-overtime.md",
+      "section": "Overtime"
+    },
+    "answer": "190 hours per calendar year",
+    "tags": [
+      "long-section"
+    ]
+  },
+  {
+    "id": "q27",
+    "question": "If annual leave is split, how long must the first part be?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-annual-leave.md",
+      "section": "Splitting leave"
+    },
+    "answer": "At least two working weeks without interruption",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q28",
+    "question": "How much of the holiday bonus is free of tax?",
+    "context": {
+      "country": "MK"
+    },
+    "expected": {
+      "file": "law/mk/mk-allowances.md",
+      "section": "Holiday bonus"
+    },
+    "answer": "Up to 20,000 MKD per year",
+    "tags": [
+      "cross-country"
+    ]
+  },
+  {
+    "id": "q29",
+    "question": "How much do I get per kilometre for using my own car on a business trip?",
+    "context": {
+      "tenant": "globex"
+    },
+    "expected": {
+      "file": "policies/globex/globex-expense-policy.md",
+      "section": "Mileage"
+    },
+    "answer": "0.30 EUR per kilometre",
+    "tags": [
+      "law-vs-policy"
+    ]
+  },
+  {
+    "id": "q30",
+    "question": "Who pays for electricity and internet when I work from home?",
+    "context": {
+      "country": "RS"
+    },
+    "expected": {
+      "file": "law/rs/rs-remote-work.md",
+      "section": "Equipment and costs"
+    },
+    "answer": "The employer pays the amount set in the employment contract",
+    "tags": [
+      "cross-country"
+    ]
+  }
+]

@@ -1,0 +1,93 @@
+# Phase 3 notes
+
+## Why this phase
+- Phase 2 gave PayPilot data through tools (payslips, employees, calculations). Questions like "How is overtime paid?" or "Can I carry unused leave into next year?" need documents, not rows. Phase 3 builds the searchable index; Phase 4 (RAG) answers from it.
+- Bad retrieval can't be fixed by a better prompt in Phase 4, so this phase is about measuring retrieval: hit rate in the top 5, rank of the first correct chunk.
+
+## Local setup (instead of the cloud parts of the course doc)
+| Course doc | Local version | Cloud version moves to |
+| --- | --- | --- |
+| Azure AI Search as the third store | Qdrant in a Docker container | Phase 9 |
+| Azure Document Intelligence for scans | PdfPig (text PDFs) vs Tesseract (OCR) vs `qwen3-vl:2b-instruct` | Phase 9, optional |
+| Cloud embedding model | Ollama embedding model on CPU | - |
+
+- Default embedder: `qwen3-embedding:0.6b` (639 MB, up to 32K tokens of input, 32 to 1024 dimensions, multilingual).
+- Comparison embedder (Lab 3.2): `nomic-embed-text` (274 MB, 768 dimensions). It expects task prefixes: `search_document: ` on documents, `search_query: ` on queries. Without them quality drops silently, with no error.
+
+## Concepts: embeddings
+- An embedding model turns text into a fixed-length vector. Texts with similar meaning get vectors that point in similar directions.
+- Cosine similarity = the angle between two vectors, from -1 to 1. Most stores report it as a distance (1 - similarity), so lower is closer: check which one a store returns before comparing scores.
+- Scores are only comparable within one model. Vectors from two models can't be mixed in one index.
+- Dimensions vs cost vs quality: more dimensions = more storage and slower search, usually better quality. Matryoshka (MRL) models put the most important information in the first dimensions, so a vector can be cut short (e.g. 1024 → 256) and keep most of its quality.
+- An embedding model has its own input limit. Text past the limit is cut off without an error, which is one more reason to chunk.
+
+## Concepts: Microsoft.Extensions.VectorData
+- `Microsoft.Extensions.VectorData.Abstractions` = one API over many vector stores, same idea as `IChatClient` over many model providers. Provider packages are named `Microsoft.SemanticKernel.Connectors.*`, but they don't depend on Semantic Kernel.
+- Model-first: a C# record class with attributes.
+  - `[VectorStoreKey]`: the unique id of the record.
+  - `[VectorStoreData]`: metadata you store and can filter on (`IsIndexed = true` for filters, `IsFullTextIndexed = true` for keyword search).
+  - `[VectorStoreVector(dimensions, DistanceFunction, IndexKind)]`: the embedding.
+- The vector property can be declared as `string`: with an `IEmbeddingGenerator` configured on the store or the collection, the library embeds the text automatically on upsert and on search. The alternative is `ReadOnlyMemory<float>` and generating embeddings yourself.
+- A schema can also come from a `VectorStoreCollectionDefinition` built at runtime instead of attributes.
+- Main operations: get a collection, `EnsureCollectionExistsAsync`, `UpsertAsync`, `GetAsync`, `DeleteAsync`, `SearchAsync(query, top, options)` with a filter expression in the options.
+- The in-memory provider's package name differs between Learn pages (`Microsoft.SemanticKernel.Connectors.InMemory` vs `CommunityToolkit.VectorData.InMemory`): confirm the current one in Lab 3.1.
+
+## Concepts: stores
+| Store | Good for | Watch out for |
+| --- | --- | --- |
+| InMemory | Tests, quick experiments | Gone on restart; not for real data |
+| PostgreSQL + pgvector | One database for app data and vectors; cheap; SQL, transactions and backups you already know | You tune the indexes (HNSW / IVFFlat) and run the database yourself |
+| Qdrant | Dedicated vector database; fast filtered search; payload indexes | One more service to run, back up and secure |
+| Azure AI Search (Phase 9) | Hybrid search and a semantic ranker built in, fully managed | Price per tier and replica; data leaves your database |
+
+## Concepts: indexes
+- Flat (exact): compares the query with every vector. Always correct, slow on large sets. Fine for a few thousand chunks.
+- HNSW: a graph of neighbours searched from the top down. Fast and approximate; more memory; parameters trade speed for recall.
+- IVFFlat (pgvector): splits vectors into lists and searches the nearest lists. Needs data before the index is built, and less memory than HNSW.
+- With the corpus here (hundreds of chunks) flat search is fast enough. Index choice matters from tens of thousands of chunks.
+
+## Concepts: Microsoft.Extensions.DataIngestion
+- Still preview (10.x-preview). Pipeline building blocks: reader → document processors → chunker → chunk processors → writer.
+  - Readers (`IngestionDocumentReader`): Markdig (Markdown), MarkItDown (many formats through the MarkItDown tool).
+  - Chunkers (`IngestionChunker<T>`): by header, by section, semantic. Sizes are counted in tokens using `Microsoft.ML.Tokenizers` (`MaxTokensPerChunk`, `OverlapTokens`).
+  - Enrichers: an LLM adds a summary, keywords, a classification or alt text for images. Every enricher is one model call per chunk or document: slow on a CPU.
+  - Writer: `VectorStoreWriter<T>` writes chunks to any VectorData store and generates the embeddings.
+- `IngestionPipeline<T>.ProcessAsync` returns a result per document and allows partial success: the caller decides whether to retry or stop on the first failure.
+- In the labs the chunkers are written by hand first, so each strategy is understood before the library version is used in PayPilot.
+
+## Concepts: chunking
+- Why chunk: an embedding of a whole document averages many topics into one vector; a small chunk matches a specific question better and fits the embedder's limit.
+- Fixed size: every N tokens, with overlap so a sentence cut at a border appears in both chunks. Simple; cuts tables and sections in the middle.
+- Recursive: split on paragraphs, then sentences, then words, until pieces fit the size.
+- By heading: one chunk per section, the heading path kept in the chunk. Long sections still have to be split.
+- Semantic: split where the meaning changes, found by comparing embeddings of consecutive sentences. Costs an embedding per sentence.
+- Tables: a row means nothing without its header row; repeat the header (or the table's heading) in every chunk that holds rows.
+- PDFs: text comes out in visual order, with page headers, footers and broken columns mixed in. Scanned PDFs have no text at all until OCR. (Lab 3.3)
+- Context in the chunk: adding the document title and heading path to the chunk text (or to the text that gets embedded) often helps more than changing the size.
+
+## Concepts: metadata, filters and hybrid search
+- Store metadata next to each chunk: tenant, country, document type, effective-from/to, source file, heading path.
+- Filters are code, not similarity: "which country" and "which version is in force" are exact rules. Same split as Labs 2.3 and 2.4: the model (here the embedder) handles language, code handles rules.
+- Tenant isolation is a filter applied on every query, never something the query text decides. (Phase 4)
+- Hybrid search = vector search + keyword (BM25) search, results merged. Keywords win on exact terms (codes, amounts, "PPP-PD"); vectors win on paraphrases. (Phase 4)
+
+## Concepts: re-embedding
+- Changing the embedding model (or its dimensions, or its prefixes) means embedding every chunk again into a new collection, then switching over. Old and new vectors can't be compared.
+- Store the embedding model name with the collection (or in its name), so a mismatch is detected instead of returning nonsense.
+
+## Design rules for this phase
+- No personal data in the index. Only policies and law go in; payslips stay behind the tools, where tenant and employee checks already exist (Phase 2). That avoids leaks between tenants and deletion requests that can't be served.
+- Every chunk carries the metadata needed to filter it: tenant (empty = law, applies to every tenant), country (empty = every country of that tenant), effective dates.
+
+## Corpus
+- `phase-03/corpus/`: 48 synthetic documents (14 MK law, 15 RS law, 19 tenant policies for acme, globex and initech), YAML front matter with country, tenant, type and effective dates. Rates match `SyntheticPayroll` (10% tax, 28% contributions). Invented rules, not real law.
+- `questions.json`: 30 questions with the expected file and `##` section, the answer, the asker's context (country, tenant, date) and a tag for the difficulty they test.
+- Built-in difficulties: versions of the same rule (minimum wage 2025/2026 in both countries, RS overtime 26% → 30%), same topic in two countries, law vs company policy, tables, long sections, and a section whose rate sentence never repeats its heading (MK night work).
+- A hit = a retrieved chunk from the expected file that contains the expected section's text.
+
+## Phase 3 plan
+- [ ] Lab 3.1: same code, three stores (InMemory → pgvector → Qdrant), only the registration changes.
+- [ ] Lab 3.2: chunking experiment (fixed size, by heading, semantic) on the 30 questions; winner re-run with `nomic-embed-text`.
+- [ ] Lab 3.3: scanned payslips: PdfPig vs Tesseract vs `qwen3-vl:2b-instruct`, checked by code (gross - deductions = net).
+- [ ] PayPilot increment: ingestion worker into pgvector with metadata and content hashes; ADR for store and embedder.
+- [ ] Checkpoint: pgvector or Azure AI Search for a 20-tenant SaaS?
