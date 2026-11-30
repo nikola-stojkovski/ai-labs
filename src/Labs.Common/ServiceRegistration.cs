@@ -1,9 +1,14 @@
-﻿using Microsoft.Extensions.AI;
+﻿using CommunityToolkit.VectorData.InMemory;
+using CommunityToolkit.VectorData.PgVector;
+using CommunityToolkit.VectorData.Qdrant;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.VectorData;
 using OllamaSharp;
 using OpenAI;
+using Qdrant.Client;
 using System.ClientModel;
 
 namespace Labs.Common;
@@ -33,6 +38,38 @@ public static class ServiceRegistration
         return builder;
     }
 
+    public static IHostApplicationBuilder AddLabVectorStore(this IHostApplicationBuilder builder)
+    {
+        var options = builder.Configuration.GetSection(LabVectorStoreOptions.SectionName).Get<LabVectorStoreOptions>()
+                      ?? new LabVectorStoreOptions();
+
+        // Every store embeds with the generator registered by AddLabAi,
+        // so stored sections and questions are always embedded by the same model.
+        static IEmbeddingGenerator Embedder(IServiceProvider services) =>
+            services.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+
+        switch (options.Provider)
+        {
+            case VectorStoreProvider.InMemory:
+                builder.Services.AddSingleton<VectorStore>(services =>
+                    new InMemoryVectorStore(new InMemoryVectorStoreOptions { EmbeddingGenerator = Embedder(services) }));
+                break;
+            case VectorStoreProvider.Postgres:
+                builder.Services.AddPostgresVectorStore(
+                    _ => options.PostgresConnectionString,
+                    services => new PostgresVectorStoreOptions { EmbeddingGenerator = Embedder(services) });
+                break;
+            case VectorStoreProvider.Qdrant:
+                builder.Services.AddQdrantVectorStore(
+                    _ => new QdrantClient(options.QdrantHost, options.QdrantPort),
+                    services => new QdrantVectorStoreOptions { EmbeddingGenerator = Embedder(services) });
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown vector store '{options.Provider}'.");
+        }
+
+        return builder;
+    }
 
     private static void AddOllama(IServiceCollection services, LabAiOptions options)
     {

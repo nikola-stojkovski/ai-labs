@@ -20,6 +20,11 @@
     <Project Path="phase-02/tools/Phase02.Tools.Tests/Phase02.Tools.Tests.csproj" />
     <Project Path="phase-02/tools/Phase02.Tools/Phase02.Tools.csproj" />
   </Folder>
+  <Folder Name="/phase-03/">
+    <Project Path="phase-03/vector-search/Phase03.VectorSearch.Core/Phase03.VectorSearch.Core.csproj" />
+    <Project Path="phase-03/vector-search/Phase03.VectorSearch.Tests/Phase03.VectorSearch.Tests.csproj" />
+    <Project Path="phase-03/vector-search/Phase03.VectorSearch/Phase03.VectorSearch.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Labs.Common/Labs.Common.csproj" />
   </Folder>
