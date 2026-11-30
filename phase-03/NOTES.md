@@ -115,8 +115,75 @@
 - 100% hit rate @5 says little with 174 sections: the top 5 is 3% of the corpus. MRR is the more useful number here, and the hit rate will matter more as the corpus and the chunks grow (Lab 3.2).
 - Main finding: filters only help as far as the context they get. A filter missing the tenant lets other companies' policies in (q13); in PayPilot that is a tenant leak, not just a lower score. Tenant and country are always known for a logged-in employee, so PayPilot applies both on every query, as mandatory parameters rather than optional ones.
 
+### Step 3: pgvector (`pgvector/pgvector:pg17` in Docker, port 5433)
+| Metric | InMemory | pgvector |
+| --- | --- | --- |
+| Ranks and top scores | baseline | identical for every question shown, to 3 decimals |
+| Hit rate @5 (plain / filtered) | 100% / 100% | 100% / 100% |
+| MRR (plain / filtered) | 0.77 / 0.93 | 0.77 / 0.93 |
+| Indexing | 71.7 s (412 ms per section) | 78.7 s (452 ms per section) |
+| Search, average / max | 137 / 206 ms | 169 / 291 ms |
+
+- Same code, only `--VectorStore:Provider=Postgres`: the abstraction held, and both stores search exactly (flat), so the results match.
+- One run each, so the +7 s indexing and +32 ms search are partly noise. Both are still dominated by embedding on the CPU; the extra search time is a round trip to the container plus SQL.
+- What the toolkit created (`\d policy_sections_qwen3_embedding_0_6b`):
+  - One column per property, named as in C# (`"Country"` needs quotes in SQL). Non-nullable C# types became `NOT NULL`; `EffectiveTo` (`DateOnly?`) is the only nullable column. `DateOnly` became `date`.
+  - `Embedding` is `vector(1024)`: 1024 float4 = 4 KB per row (174 rows = about 700 KB; 1 million chunks = about 4 GB before any index).
+  - A B-tree index for each `IsIndexed` property (Country, File, Tenant, Type) plus the primary key. No vector index: without `IndexKind` pgvector does a sequential (exact) scan. Fine at this size; at scale this is where HNSW comes in.
+  - `Id` has a `gen_random_uuid()` default, never used: keys come from `CorpusReader`.
+- The vectors sit in an ordinary table next to the text and metadata: SQL, joins, transactions and backups work as for any other table. That is the main argument for pgvector in PayPilot (Phase 3 checkpoint).
+
+#### Looking inside pgvector: how similar are sections with the same heading?
+Cosine between stored vectors (`1 - ("Embedding" <=> other)`), sections with the same `##` heading:
+
+| Pair | Cosine |
+| --- | --- |
+| RS overtime 2025 vs 2026 (only 26% vs 30% differs) | 0.986 |
+| MK minimum wage 2025 vs 2026 | 0.879 |
+| MK overtime vs RS overtime 2026 / 2025 | 0.819 / 0.807 |
+| MK vs RS minimum wage, both 2026 | 0.801 |
+| RS minimum wage 2025 vs 2026 (same rule, sentence worded differently) | 0.787 |
+| Acme bonus vs Globex bonus ("Amount") | 0.658 |
+| Minimum wage vs bonus or learning budget (also "Amount") | 0.22 to 0.37 |
+
+- A changed rule with the same wording is almost the same vector (0.986): similarity can't pick the version in force. The date filter has to.
+- Wording counts as much as meaning: the RS minimum wage 2025 vs 2026 (same rule, different sentence) is further apart (0.787) than MK 2026 vs RS 2026 (different countries, same sentence pattern and year, 0.801).
+- In short sections a different number and year weigh more (MK minimum wage, 0.879) than in a longer one (RS overtime, 0.986).
+- The shared heading "Amount" does not make unrelated sections similar (0.22 to 0.37): the body dominates the vector, even with the title and heading in the embedded text.
+- Scale for this model: unrelated text is about 0.2-0.4, not 0; same topic in another country about 0.8; near-copies 0.98+. So q17's top score of 0.49 was a weak match.
+
+### Step 4: Qdrant (`qdrant/qdrant` in Docker, gRPC 6334, REST and dashboard 6333)
+Collection info (`GET /collections/policy_sections_qwen3_embedding_0_6b`):
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `points_count` | 174 | One point per section, keyed by the `Guid` |
+| `vectors.size` / `distance` | 1024 / Cosine | From `[VectorStoreVector(1024, CosineSimilarity)]` |
+| `indexed_vectors_count` | 0 | No HNSW graph was built yet |
+| `indexing_threshold` / `full_scan_threshold` | 10000 / 10000 (KB) | A segment gets an HNSW index only above about 10 MB of vectors; below about 10 MB a query scans it fully. 174 x 4 KB = about 700 KB, so every search here is an exact scan, like InMemory and pgvector |
+| `segments_count` | 6 | Qdrant splits a collection into segments and searches them in parallel; `default_segment_number: 0` = chosen from the CPU count |
+| `hnsw_config` | m 16, ef_construct 100 | The graph it would build: 16 links per point, 100 candidates while building. More = better recall, more memory and build time |
+| `payload_schema` | File, Tenant, Country, Type: keyword, 174 points each | One payload index per `IsIndexed` property, the Qdrant version of the B-trees in Postgres. `keyword` = exact match. Every point has every field because empty values are stored as "" rather than left out (a null would be missing from the payload, and `== ""` would not match it) |
+| `quantization_config` | null | Vectors kept as full floats. Scalar quantization (int8) stores them 4 times smaller, binary 32 times; that is how Qdrant controls memory at scale |
+| `on_disk_payload` | false | Payload kept in RAM |
+
+#### Step 4 run, and the three stores side by side
+| | InMemory | pgvector | Qdrant |
+| --- | --- | --- | --- |
+| Ranks and top scores (30 questions) | baseline | identical | identical |
+| Hit rate @5, plain / filtered | 100% / 100% | 100% / 100% | 100% / 100% |
+| MRR, plain / filtered | 0.77 / 0.93 | 0.77 / 0.93 | 0.77 / 0.93 |
+| Indexing 174 sections | 71.7 s | 78.7 s | 75.6 s |
+| Search, average / max | 137 / 206 ms | 169 / 291 ms | 145 / 213 ms |
+| How it searched here | flat scan | sequential scan (no vector index) | full scan (segments below the HNSW threshold) |
+
+- Three stores, one code path, only the registration changed: the ranks and the scores to 3 decimals are the same in all three. At this size all three search exactly, so they must agree; differences would only appear with approximate (HNSW) search on much larger collections.
+- Indexing and search times differ by less than the run-to-run noise of embedding on the CPU (one run each). With 174 sections the store is not the bottleneck: the embedding model is (about 0.4 s per section, about 130 ms per question).
+- What differs is everything around the search: pgvector is a table in a database PayPilot already runs (SQL, joins, transactions, backups); Qdrant is a separate service with filter-aware HNSW, payload indexes and quantization, which pay off at a scale PayPilot won't reach soon.
+- Details: `phase-03/vector-search/FINDINGS.md`.
+
 ## Phase 3 plan
-- [ ] Lab 3.1: same code, three stores (InMemory → pgvector → Qdrant), only the registration changes. InMemory done.
+- [x] Lab 3.1: same code, three stores (InMemory → pgvector → Qdrant), only the registration changes.
 - [ ] Lab 3.2: chunking experiment (fixed size, by heading, semantic) on the 30 questions; winner re-run with `nomic-embed-text`.
 - [ ] Lab 3.3: scanned payslips: PdfPig vs Tesseract vs `qwen3-vl:2b-instruct`, checked by code (gross - deductions = net).
 - [ ] PayPilot increment: ingestion worker into pgvector with metadata and content hashes; ADR for store and embedder.
